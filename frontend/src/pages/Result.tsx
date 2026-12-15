@@ -4,12 +4,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ChevronDown, CircleCheck, Info, Printer, RotateCcw, TriangleAlert } from 'lucide-react';
 import type { SessionResult } from '@/lib/analysis';
-import { formatTime } from '@/lib/store';
+import { formatTime, type CloudSaveState } from '@/lib/store';
+import type { UserInfo } from '@/lib/api';
 
 interface ResultProps {
   result: SessionResult | null;
   finishedAt: number | null;
   onRestart: () => void;
+  user: UserInfo | null;
+  cloud: CloudSaveState;
 }
 
 const statusText: Record<string, string> = {
@@ -30,7 +33,7 @@ function riskColor(positive: boolean): string {
   return positive ? '#c2410c' : 'var(--site-accent)';
 }
 
-export default function Result({ result, finishedAt, onRestart }: ResultProps) {
+export default function Result({ result, finishedAt, onRestart, user, cloud }: ResultProps) {
   const [openHint, setOpenHint] = useState<string | null>(null);
 
   if (!result) {
@@ -69,6 +72,42 @@ export default function Result({ result, finishedAt, onRestart }: ResultProps) {
           </Button>
         </div>
       </div>
+
+      {cloud.status === 'guest' && (
+        <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
+          <span className="text-muted-foreground">
+            本次结果仅保存在本机浏览器。登录后，新完成的筛查结果（不含录音）会自动保存到云端档案。
+          </span>
+          <a href="#/login" className="font-medium text-primary underline underline-offset-4">
+            去登录
+          </a>
+        </div>
+      )}
+      {cloud.status === 'saving' && (
+        <div className="no-print mb-4 rounded-lg border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
+          正在保存到云端筛查档案…
+        </div>
+      )}
+      {cloud.status === 'saved' && (
+        <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <span className="inline-flex items-center gap-2">
+            <CircleCheck className="size-4" /> 已保存到云端筛查档案（记录 #{cloud.id}）
+          </span>
+          <a href="#/history" className="font-medium underline underline-offset-4">
+            查看我的档案
+          </a>
+        </div>
+      )}
+      {cloud.status === 'error' && (
+        <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <span>未能保存到云端：{cloud.message}（本机记录不受影响）</span>
+          {user && (
+            <a href="#/history" className="font-medium underline underline-offset-4">
+              查看我的档案
+            </a>
+          )}
+        </div>
+      )}
 
       {r.warnings.length > 0 && (
         <div className="mb-4 space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
