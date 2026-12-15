@@ -75,6 +75,23 @@ npm start              # http://127.0.0.1:3000
 mysql -u root -p < server/sql/schema.sql
 ```
 
+## 上线部署（阿里云 ECS · Ubuntu 22.04）
+
+1. 服务器：香港地域 ECS（2 vCPU / 2 GiB），安全组入方向仅放行 22 / 80 / 443；SSH 使用密钥登录并禁用密码登录
+2. 代码：`git clone https://github.com/GlauKroos/shengdonglingkang.git /opt/shengdonglingkang`
+3. 构建前端（本地）：`cd frontend && npm ci && npm run build`，把 `frontend/dist/` 上传到服务器 `/opt/shengdonglingkang/frontend/dist`
+4. 首次部署（root 执行）：
+   ```bash
+   cd /opt/shengdonglingkang && ADMIN_PASSWORD='强密码' bash deploy/scripts/provision.sh
+   ```
+   - 安装 nginx / MySQL 8 / Node.js 20；MySQL 改端口 3307、仅监听 127.0.0.1、禁用 mysqlx
+   - 初始化表结构，创建最小权限账号 `pd_app`（仅本库 SELECT / INSERT / UPDATE / DELETE）
+   - 生成 `server/.env`（随机数据库口令、JWT 密钥），管理员账号写入 `/root/shengdonglingkang-admin.txt`
+   - 安装 systemd 服务、logrotate 日志轮转、每日备份与每月恢复演练 cron
+5. 域名与 HTTPS：域名 A 记录指向 ECS 公网 IP → `certbot certonly --webroot -w /var/www/certbot -d <域名>` →
+   用 HTTPS 模板 `deploy/nginx/shengdonglingkang.conf`（替换 `__DOMAIN__`）→ `.env` 中 `COOKIE_SECURE=true` → 重载 nginx
+6. 后续更新：本地重新构建 dist 并上传 → 服务器执行 `bash deploy/scripts/deploy.sh`
+
 ## 安全说明
 
 - 管理口 22 / 80 / 443：安全组仅放行 22、80、443；SSH 采用密钥登录并禁用密码登录
