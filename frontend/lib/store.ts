@@ -49,6 +49,12 @@ export interface HistoryItem {
   positive: boolean;
 }
 
+export type CloudSaveState =
+  | { status: 'guest' }
+  | { status: 'saving' }
+  | { status: 'saved'; id: number }
+  | { status: 'error'; message: string };
+
 const KEY = 'habla_pd_history_v1';
 
 export function loadHistory(): HistoryItem[] {
