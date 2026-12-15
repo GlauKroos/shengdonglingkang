@@ -4,6 +4,7 @@ import morgan from 'morgan';
 import { config } from './config.js';
 import { createStream, logError } from './logger.js';
 import { query } from './db.js';
+import authRouter from './routes/auth.js';
 
 export function createApp() {
   const app = express();
@@ -35,6 +36,8 @@ export function createApp() {
       res.status(503).json({ error: 'db_unavailable', message: '数据库暂不可用' });
     }
   });
+
+  app.use('/api/auth', authRouter);
 
   app.use('/api', (req, res) => {
     res.status(404).json({ error: 'not_found', message: '接口不存在' });
