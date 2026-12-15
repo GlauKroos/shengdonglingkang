@@ -146,10 +146,10 @@ export default function About() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm leading-6 text-muted-foreground">
-          <p>· 所有推理都在浏览器内完成（ONNX Runtime Web，WASM SIMD），录音与分析结果不上传任何服务器。</p>
+          <p>· 所有推理都在浏览器内完成（ONNX Runtime Web，WASM SIMD），录音不上传任何服务器；登录后仅把结构化结果（风险概率、各环节得分、特征数值）保存到个人档案，可随时删除。</p>
           <p>· 模型分两个文件、合计约 57 MB，首次使用下载后写入浏览器缓存，此后可离线筛查；模型文件本身不含任何用户数据。</p>
           <p>· 基本信息（性别/年龄）只用于选择参考区间和建议措辞；本机筛查记录存于 localStorage，可一键清除。</p>
-          <p>· 网站无账号体系、无后端数据库——这既是隐私选择，也让作品在没有服务器的情况下依然可用。</p>
+          <p>· 不登录也能完整使用筛查，此时没有任何数据离开浏览器；登录是可选的云端档案功能（账号 + MySQL，口令加盐哈希存储）。</p>
         </CardContent>
       </Card>
 

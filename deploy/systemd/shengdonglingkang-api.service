@@ -1,0 +1,24 @@
+[Unit]
+Description=Shengdonglingkang API (Express + MySQL)
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+User=pdapi
+Group=pdapi
+WorkingDirectory=/opt/shengdonglingkang/server
+EnvironmentFile=/opt/shengdonglingkang/server/.env
+ExecStart=/usr/bin/node src/index.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/shengdonglingkang
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

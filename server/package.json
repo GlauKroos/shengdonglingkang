@@ -1,0 +1,24 @@
+{
+  "name": "shengdonglingkang-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "声动聆康后端：注册登录、筛查档案、管理统计与操作日志",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "create-admin": "node scripts/create-admin.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "mysql2": "^3.11.5"
+  }
+}
