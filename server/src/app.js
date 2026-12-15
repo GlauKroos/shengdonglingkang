@@ -5,6 +5,7 @@ import { config } from './config.js';
 import { createStream, logError } from './logger.js';
 import { query } from './db.js';
 import authRouter from './routes/auth.js';
+import recordsRouter from './routes/records.js';
 
 export function createApp() {
   const app = express();
@@ -38,6 +39,7 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/records', recordsRouter);
 
   app.use('/api', (req, res) => {
     res.status(404).json({ error: 'not_found', message: '接口不存在' });
