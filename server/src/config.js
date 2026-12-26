@@ -18,6 +18,7 @@ export const config = {
     connectionLimit: num(process.env.DB_POOL, 10),
     charset: 'utf8mb4_unicode_ci',
     timezone: 'Z',
+    allowPublicKeyRetrieval: true,
   },
   jwtSecret: process.env.JWT_SECRET || '',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
