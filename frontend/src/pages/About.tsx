@@ -7,19 +7,19 @@ const PIPELINE = [
   '16 kHz 单声道',
   '2 秒窗 / 1 秒步长切片',
   'RMS ≥ 5e-3 去静音',
-  'WavLM-base-plus',
+  'WavLM-large',
   '切片分数池化',
   'Platt 校准',
   '阈值分级',
 ];
 
 const METRICS = [
-  { k: '5 折交叉验证 AUC', v: '0.976 ± 0.026', d: '5 折分别为 1.000 / 1.000 / 0.989 / 0.951 / 0.938' },
-  { k: '留出测试 AUC', v: '0.984', d: '16 位受试者（8 PD / 8 HC），一次性留出评估' },
-  { k: '测试灵敏度 / 特异度', v: '87.5% / 100%', d: '16 人中判对 15 人，漏诊 1 例（PD_0111），无误诊' },
-  { k: 'OOF 灵敏度 / 特异度', v: '95.6% / 91.5%', d: '交叉验证的折外预测，阈值由 Youden 指数确定' },
-  { k: '切片级 AUC', v: '0.816', d: '单个 2 秒切片判别力有限，按人池化后才达到受试者级 AUC' },
-  { k: '概率校准', v: 'Brier 0.093 → 0.073', d: 'Platt 校准后概率可靠性提升约 21%' },
+  { k: '5 折交叉验证 AUC', v: '0.948 ± 0.023', d: '228 人（PD 113 / HC 115）受试者级分层；各折 0.981 / 0.970 / 0.921 / 0.929 / 0.941' },
+  { k: '折外（OOF）AUC', v: '0.914', d: '228 人折外预测合并；灵敏度 82.3% / 特异度 89.6%（阈值取 OOF 的 Youden 指数）' },
+  { k: '留出测试 AUC', v: '0.931', d: '81 位留出受试者：NeuroVoz 16 / IPVS 23 / MDVR-KCL 19 / PC-GITA 23' },
+  { k: '留出测试灵敏度 / 特异度', v: '67.5% / 90.2%', d: '固定 OOF 阈值 p = 56.2%；跨语料 PC-GITA 子集灵敏度偏低（41.7%），IPVS 为 100% / 100%' },
+  { k: '切片级 AUC（各折验证）', v: '0.79–0.82', d: '单个 2 秒切片判别力有限，按人池化后才达到受试者级 AUC' },
+  { k: '概率校准', v: 'Brier 0.139 → 0.122', d: 'Platt 校准后折外概率的 Brier 分数下降约 12.6%' },
 ];
 
 const FEATURES = [
@@ -63,8 +63,8 @@ export default function About() {
           <div className="mt-5 space-y-2 text-sm leading-6 text-muted-foreground">
             <p>· 短句、词表、音节重复三段参与风险打分；持续元音（a—i）只用于声学特征。</p>
             <p>· 每段录音切成 2 秒窗口（步长 1 秒，末尾不足补齐），RMS 低于 5e-3 的静音切片剔除；若有效切片少于 3 段则不过滤并提示重录。</p>
-            <p>· 每片独立过模型得到 logit，按切片数池化平均后经 Platt 校准 p = σ(1.8935·z + 0.4648)，判定阈值 p = 26.0%（对应 logit ≈ −0.798）。</p>
-            <p>· 只输出「较高风险 / 较低风险」两级，阈值的确定保证「较低风险」即验证集上的判阴。</p>
+            <p>· 每片独立过模型得到 logit，按切片数池化平均后经 Platt 校准 p = σ(2.1430·z + 0.6390)，判定阈值 p = 56.2%（对应 logit ≈ −0.182）。</p>
+            <p>· 校准参数与阈值由 228 人（训练+验证）5 折交叉验证折外预测的 Youden 指数确定；上线模型在训练集 212 人上训练、验证集 16 人上选检查点，81 位留出受试者只用于最终评估。</p>
           </div>
         </CardContent>
       </Card>
@@ -74,11 +74,11 @@ export default function About() {
           <CardTitle className="text-base">模型结构</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm leading-6 text-muted-foreground">
-          <p>· 骨干：WavLM-base-plus（自监督语音预训练模型），微调时解冻最后 4 层 Transformer。</p>
-          <p>· 融合：取最后 4 层隐状态做均值融合（fuselast4），在预训练各层上做消融后选型。</p>
-          <p>· 分类头：两层 Conv1d(k=3) + LayerNorm + GELU + 残差，mean⊕std 池化 → Linear(1536→256) → GELU → Linear(256→1)。</p>
-          <p>· 输入：16 kHz 单声道 2 秒切片（32000 采样点）；训练使用交叉熵 + 早停，部署使用 EMA 权重（epoch 11）。</p>
-          <p>· 与服务器验证版本相比，浏览器端采用混合权重量化（合计约 57 MB，两个分段文件串联推理）：注意力、前馈矩阵、注意力输出投影与融合卷积为 4-bit 分块量化（block 128），底层音频特征卷积与位置卷积为 8-bit 逐通道量化以保留低层声学细节；逐切片 logit 平均偏差约 0.16，两段示例录音的端侧概率与未量化服务器版本相差不足 9 个百分点，分级结论一致。</p>
+          <p>· 骨干：WavLM-large（微软自监督语音大模型，24 层 Transformer，1024 维，约 3.17 亿参数，在 9.4 万小时语音上预训练），微调时解冻最后 4 层 Transformer。</p>
+          <p>· 融合：取最后 4 层隐状态做均值融合（last4），在预训练各层上做消融后选型。</p>
+          <p>· 分类头：两层 Conv1d(k=3) + LayerNorm + GELU + 残差，mean⊕std 池化 → Linear(2048→256) → GELU → Linear(256→1)。</p>
+          <p>· 输入：16 kHz 单声道 2 秒切片（32000 采样点）；训练使用交叉熵 + 早停，部署使用验证集上选出的最优检查点（第 4 轮 EMA 权重）。</p>
+          <p>· 浏览器端采用混合权重量化（合计约 179 MB，4 个分段文件串联推理）：Transformer 的注意力、前馈与输出投影线性层及分类头卷积为 4-bit 分块量化（MatMulNBits，block 128）；音频特征编码器的 7 层卷积与位置卷积为 8-bit 逐通道量化，以保留低层声学细节。与未量化（fp32）模型相比，输出 logit 的平均绝对偏差 0.0222、最大 0.1053、均值偏差 +0.0003；两段示例录音的端侧概率与未量化版本相差 0.4 / 0.0 个百分点，分级结论一致；单线程 WASM 推理约 0.54 秒/切片。</p>
         </CardContent>
       </Card>
 
@@ -88,8 +88,11 @@ export default function About() {
         </CardHeader>
         <CardContent>
           <p className="text-sm leading-6 text-muted-foreground">
-            训练与验证数据来自 <strong className="text-foreground">PC-GITA</strong>（西班牙语帕金森语音语料）。
-            模型与阈值在训练/验证集上确定后，仅对 16 位留出受试者做一次测试评估；下表为最终部署配置的真实结果。
+            数据来自 4 个公开语音语料：<strong className="text-foreground">NeuroVoz、PC-GITA</strong>（西班牙语）、
+            <strong className="text-foreground">IPVS</strong>（意大利语）与 <strong className="text-foreground">MDVR-KCL</strong>（英语），
+            共 309 位受试者（PD 153 / HC 156）、27,696 个 2 秒切片；按受试者隔离分为训练 212 / 验证 16 / 测试 81 人（按语料 × 标签分层）。
+            5 折交叉验证在训练+验证共 228 人上进行：折外预测用于拟合 Platt 校准与 Youden 阈值，并报告其区分度；
+            最终部署模型在训练集 212 人上训练（验证集 16 人用于选检查点），再对 81 位留出受试者做一次性评估。
           </p>
           <dl className="mt-4 divide-y">
             {METRICS.map((m) => (
@@ -101,7 +104,10 @@ export default function About() {
             ))}
           </dl>
           <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            样本量较小（测试 16 人）是客观局限：AUC 与灵敏度的置信区间较宽，指标不能外推为临床性能。
+            局限：每折验证约 45–46 人、留出测试 81 人，样本量仍小；5 折均值（0.948）、折外合并（0.914）与单次留出（0.931）之间存在明显波动；
+            跨语料子集差异大（IPVS 留出 AUC 1.000，PC-GITA 留出 0.879、灵敏度 41.7%），且固定阈值下灵敏度低于特异度。
+            同为单次留出评估，WavLM-Base+ 的 AUC（0.967）高于 WavLM-Large（0.931），WavLM-Large 以 5 折交叉验证作为主要选型证据。
+            以上指标不能外推为临床性能。
           </p>
         </CardContent>
       </Card>
@@ -114,7 +120,7 @@ export default function About() {
           <p>· <strong className="text-foreground">词表（patata / perro / sombra）</strong>：覆盖重复爆破音、颤音与辅音连缀，对构音清晰度敏感。</p>
           <p>· <strong className="text-foreground">短句</strong>：数据集原句，长度与训练一致，采集韵律、语速与流畅度。</p>
           <p>· <strong className="text-foreground">音节重复（pa-ta-ka）</strong>：测构音灵活度，是帕金森语音中较敏感的任务。</p>
-          <p>· <strong className="text-foreground">持续元音（a—i）</strong>：最干净的声学测量条件，用于音高、jitter、shimmer、谐噪比；实验显示其单独判别力弱（AUC ≈ 0.64），因此不参与风险打分。</p>
+          <p>· <strong className="text-foreground">持续元音（a—i）</strong>：最干净的声学测量条件，用于音高、jitter、shimmer、谐噪比；不参与风险打分。</p>
         </CardContent>
       </Card>
 
@@ -124,7 +130,7 @@ export default function About() {
         </CardHeader>
         <CardContent>
           <p className="text-sm leading-6 text-muted-foreground">
-            参考区间来自本项目 107 位受试者健康组的实测分布（p10~p90），而不是照抄文献值——文献值与这套手机录音 +
+            参考区间来自本项目公开语料健康对照组的实测分布（p10~p90），而不是照抄文献值——文献值与这套手机录音 +
             压缩编码的提取流程对不上。区间只保留有意义的一侧（波动类指标越小越好，清晰度/语速越大越好），
             因此健康人不会因为「太稳」被标异常。这些指标只作客观描述，不参与风险判定。
           </p>
@@ -147,7 +153,7 @@ export default function About() {
         </CardHeader>
         <CardContent className="space-y-2 text-sm leading-6 text-muted-foreground">
           <p>· 所有推理都在浏览器内完成（ONNX Runtime Web，WASM SIMD），录音不上传任何服务器；登录后仅把结构化结果（风险概率、各环节得分、特征数值）保存到个人档案，可随时删除。</p>
-          <p>· 模型分两个文件、合计约 57 MB，首次使用下载后写入浏览器缓存，此后可离线筛查；模型文件本身不含任何用户数据。</p>
+          <p>· 模型分 4 个分段文件、合计约 179 MB，首次使用下载后写入浏览器缓存，此后可离线筛查；模型文件本身不含任何用户数据。</p>
           <p>· 基本信息（性别/年龄）只用于选择参考区间和建议措辞；本机筛查记录存于 localStorage，可一键清除。</p>
           <p>· 不登录也能完整使用筛查，此时没有任何数据离开浏览器；登录是可选的云端档案功能（账号 + MySQL，口令加盐哈希存储）。</p>
         </CardContent>
@@ -161,7 +167,7 @@ export default function About() {
         </CardHeader>
         <CardContent className="space-y-2 text-sm leading-6 text-muted-foreground">
           <p>· 语音筛查只反映发声运动相关的部分特征。帕金森病诊断依靠病史、体格检查与影像学检查，本结果不能作为诊断依据。</p>
-          <p>· 模型仅在西班牙语母语者数据上训练与验证，其他语言不适用；带口音或非母语发音会使得分系统性偏高。</p>
+          <p>· 模型训练数据来自西班牙语（NeuroVoz、PC-GITA）、意大利语（IPVS）与英语（MDVR-KCL）公开语料；对其他语言或口音未做验证，带口音或非母语发音会使得分偏移。</p>
           <p>· 手机麦克风、环境噪声与压缩编码都会影响声学数值，录音质量差时请重录后再参考。</p>
           <p>· 如出现动作变慢、手抖、走路拖步、写字变小等症状，请直接就诊神经内科，不要等待筛查结果。</p>
         </CardContent>

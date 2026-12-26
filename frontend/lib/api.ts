@@ -72,6 +72,54 @@ export interface AdminLog {
   createdAt: string;
 }
 
+export interface AdminDatasetSplit {
+  subjects: number;
+  pd: number;
+  hc: number;
+  slices: number;
+}
+
+export interface AdminDatasetEval {
+  n: number;
+  pd: number;
+  hc: number;
+  auc: number | null;
+  sens: number | null;
+  spec: number | null;
+}
+
+export interface AdminDataset {
+  code: string;
+  name: string;
+  language: string;
+  description: string | null;
+  subjects: number;
+  pd: number;
+  hc: number;
+  slices: number;
+  splits: Record<'train' | 'val' | 'test', AdminDatasetSplit>;
+  test: AdminDatasetEval | null;
+}
+
+export interface AdminDatasets {
+  modelTag: string | null;
+  totals: { datasets: number; subjects: number; pd: number; hc: number; slices: number; scored: number };
+  datasets: AdminDataset[];
+}
+
+export interface AdminSubject {
+  dataset: string;
+  code: string;
+  label: number;
+  split: 'train' | 'val' | 'test';
+  slices: number;
+  tasks: string | null;
+  z: number | null;
+  percent: number | null;
+  predicted: number | null;
+  correct: boolean | null;
+}
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -132,4 +180,6 @@ export const api = {
   adminSetUserStatus: (id: number, status: 0 | 1) =>
     request<{ ok: boolean }>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
   adminLogs: () => request<{ logs: AdminLog[] }>('/admin/logs').then((r) => r.logs),
+  adminDatasets: () => request<AdminDatasets>('/admin/datasets'),
+  adminSubjects: () => request<{ modelTag: string | null; subjects: AdminSubject[] }>('/admin/subjects').then((r) => r.subjects),
 };

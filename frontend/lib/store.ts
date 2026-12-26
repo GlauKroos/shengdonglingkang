@@ -19,7 +19,7 @@ export const SAMPLES: SampleCase[] = [
   {
     id: 'hc',
     label: '示例 A · 健康对照',
-    result: '较低风险 23.3%',
+    result: '较低风险 5.7%',
     note: '健康对照受试者的四项完整录音，模型判为阴性。',
     files: {
       vowel: 'samples/hc-vowel.flac',
@@ -31,7 +31,7 @@ export const SAMPLES: SampleCase[] = [
   {
     id: 'pd',
     label: '示例 B · 帕金森患者',
-    result: '较高风险 95.4%',
+    result: '较高风险 99.0%',
     note: '确诊受试者的四项完整录音，模型判为阳性。',
     files: {
       vowel: 'samples/pd-vowel.flac',

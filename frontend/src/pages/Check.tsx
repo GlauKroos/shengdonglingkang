@@ -351,7 +351,7 @@ export default function Check({ query, onComplete }: CheckProps) {
             </CardHeader>
             <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
               <p>· 录音只在本机内存中处理，分析完即丢弃，不会上传到任何服务器。</p>
-              <p>· 模型分两个文件、合计约 57 MB，首次使用需下载并缓存，之后离线可用。</p>
+              <p>· 模型分 4 个分段文件、合计约 179 MB，首次使用需下载并缓存，之后离线可用。</p>
               <p>· 本工具仅用于提示与帕金森病相关的言语改变，不能替代医生诊断；结果仅供参考。</p>
               <label className="flex items-start gap-3 pt-1 text-foreground">
                 <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-0.5" />
@@ -380,7 +380,7 @@ export default function Check({ query, onComplete }: CheckProps) {
 
           {modelPct !== null && modelPct < 100 && (
             <p className="text-xs text-muted-foreground">
-              模型正在后台预下载（{modelPct}%，约 57 MB，仅首次需要）…
+              模型正在后台预下载（{modelPct}%，约 179 MB，仅首次需要）…
             </p>
           )}
           {modelPct === 100 && <p className="text-xs text-muted-foreground">端侧模型已就绪，可离线运行。</p>}

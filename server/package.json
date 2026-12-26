@@ -10,7 +10,8 @@
   },
   "scripts": {
     "start": "node src/index.js",
-    "create-admin": "node scripts/create-admin.js"
+    "create-admin": "node scripts/create-admin.js",
+    "import-subjects": "node scripts/import-subjects.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
