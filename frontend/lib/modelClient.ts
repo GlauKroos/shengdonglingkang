@@ -1,5 +1,5 @@
 /** Main-thread client for the ONNX worker: model download, cache, scoring. */
-import { MODEL_FILES, MODELS_DIR, MODEL_CACHE_NAME, MODEL_BYTES_HINT, ORT_DIR } from './modelConfig';
+import { MODEL_FILES, MODELS_DIR, MODEL_CACHE_NAME, MODEL_BYTES_HINT, MODEL_FILE_BYTES, ORT_DIR } from './modelConfig';
 
 export interface LoadProgress {
   stage: 'download' | 'cached' | 'init';
@@ -85,7 +85,7 @@ export async function ensureModel(onProgress?: (p: LoadProgress) => void): Promi
     worker!.postMessage({
       type: 'init',
       modelUrls: modelUrls(),
-      modelBytes: MODEL_FILES.map(() => Math.round(MODEL_BYTES_HINT / MODEL_FILES.length)),
+      modelBytes: MODEL_FILES.map((_, i) => MODEL_FILE_BYTES[i] ?? Math.round(MODEL_BYTES_HINT / MODEL_FILES.length)),
       wasmPaths: wasmBase,
       cacheName: MODEL_CACHE_NAME,
     });

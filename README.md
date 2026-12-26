@@ -3,7 +3,7 @@
 > 计算机网络综合实践项目 · B/S 架构 · 阿里云 ECS 部署
 
 声动聆康是一个面向帕金森病早期言语改变的辅助筛查系统：用户在浏览器中完成 4 段约 21 秒的发声与朗读任务，
-前端在本地用 WavLM-base-plus 量化 ONNX 模型完成推理，给出风险概率、分级和可解释的声学特征报告；
+前端在本地用 WavLM-large 量化 ONNX 模型完成推理，给出风险概率、分级和可解释的声学特征报告；
 录音不上传服务器，仅将结构化的筛查结果（不含音频）保存到个人档案。
 
 ## 线上环境
@@ -22,11 +22,12 @@ shengdonglingkang/
 │   ├── src/                  # 页面（首页 / 筛查 / 结果 / 方法说明 / 登录 / 档案 / 管理统计）
 │   ├── lib/                  # 端侧推理、声学特征分析、API 封装、本地历史
 │   ├── components/ui/        # shadcn 风格 UI 组件
-│   └── public/               # 量化模型（约 57 MB）、ORT WASM、示例录音
+│   └── public/               # 量化模型（约 179 MB，4 个分段文件）、ORT WASM、示例录音
 ├── server/                   # 后端：Node.js + Express + MySQL
 │   ├── src/                  # 路由、鉴权、操作日志、限流
 │   ├── sql/schema.sql        # 数据库结构
-│   └── scripts/              # 管理员账号初始化
+│   ├── data/subjects.json    # 公开语料受试者及其模型评分（导入种子）
+│   └── scripts/              # 管理员账号初始化、受试者数据导入
 ├── deploy/                   # 部署与运维配置
 │   ├── nginx/                # 站点配置（HTTP→HTTPS、反向代理、安全响应头）
 │   ├── systemd/              # 后端服务单元
@@ -41,22 +42,25 @@ shengdonglingkang/
 | --- | --- |
 | 语音筛查 | 4 段任务：持续元音、词表朗读、短句朗读、音节重复（pa-ta-ka），约 21 秒 |
 | 示例体验 | 内置健康对照 / 患者两套完整示例录音，无麦克风也可体验 |
-| 端侧推理 | WavLM-base-plus 微调后混合量化（4-bit / 8-bit）为两段串联 ONNX，ONNX Runtime Web（WASM SIMD）在浏览器本地推理 |
-| 风险分级 | Platt 校准概率，阈值 26.0% 划分「较高风险 / 较低风险」 |
+| 端侧推理 | WavLM-large 微调后混合量化（4-bit / 8-bit）为 4 个分段串联 ONNX（合计约 179 MB），ONNX Runtime Web（WASM SIMD）在浏览器本地推理 |
+| 风险分级 | Platt 校准概率，阈值 56.2% 划分「较高风险 / 较低风险」 |
 | 各环节得分 | 词表、短句、音节重复分别给出模型得分 |
 | 可解释特征 | 音高稳定性、jitter、shimmer、谐噪比、语速与停顿等，附参考范围 |
 | 报告导出 | 打印 / 另存 PDF |
 | 注册登录 | 用户名 + 密码，bcrypt 加盐哈希存储，JWT（HttpOnly Cookie）会话 |
 | 筛查档案 | 登录后自动保存筛查结果（不含音频），档案列表、详情查看、删除、概率趋势图 |
-| 管理统计 | 管理员查看用户数、筛查量、风险分布、近 14 天趋势、用户启停与操作日志 |
+| 管理统计 | 管理员查看用户数、筛查量、风险分布、近 14 天趋势、用户启停与操作日志；公开语料数据集、受试者与模型评分明细（读自 MySQL） |
 | 方法说明 | 模型、数据、指标、局限与免责声明 |
 
 ## 技术栈
 
 - **前端**：React 19、Vite 8、TypeScript 5.9、Tailwind CSS 4、recharts、onnxruntime-web
-- **语音大模型**：WavLM-base-plus（微软自监督语音模型，12 层 Transformer，768 维，约 94.7M 参数），
-  在 PC-GITA 帕金森语音语料上微调
-- **模型指标**：5 折交叉验证 AUC 0.976±0.026；留出测试 AUC 0.984，灵敏度 87.5%，特异度 100%
+- **语音大模型**：WavLM-large（微软自监督语音大模型，24 层 Transformer，1024 维，约 3.17 亿参数，
+  在 9.4 万小时语音上预训练），在 NeuroVoz、PC-GITA、IPVS、MDVR-KCL 四个公开帕金森语音语料上微调，
+  取最后 4 层隐状态均值融合
+- **模型指标**：4 个公开语料共 309 位受试者 / 27,696 个 2 秒切片（训练 212 / 验证 16 / 测试 81）；
+  5 折交叉验证 AUC 0.948±0.023（折外合并 AUC 0.914，灵敏度 82.3% / 特异度 89.6%，用于拟合 Platt 校准与阈值 56.2%）；
+  81 位留出受试者一次性测试 AUC 0.931，灵敏度 67.5%，特异度 90.2%（详见方法说明页与 `docs/deployment-record.md`）
 - **后端**：Node.js、Express、mysql2（参数化查询）、bcryptjs、jsonwebtoken、morgan
 - **数据库**：MySQL 8（改端口、仅本机监听、强口令、最小权限账号）
 - **部署**：阿里云 ECS（香港，VPC / 安全组 / 公网 IP）、nginx、Let's Encrypt 免费证书、systemd、logrotate
@@ -83,6 +87,17 @@ npm start              # http://127.0.0.1:3000
 mysql -u root -p < server/sql/schema.sql
 ```
 
+表：`users`（用户）、`records`（个人筛查档案）、`op_logs`（操作日志）、`datasets`（公开语料）、
+`subjects`（受试者：诊断标签、所属划分、切片数）、`subject_scores`（受试者级模型评分）。
+
+公开语料受试者入库（数据来自 `server/data/subjects.json`，由最终模型对 4 个公开语料逐人打分生成）：
+
+```bash
+cd server && npm run import-subjects
+```
+
+管理端 `GET /api/admin/datasets`、`GET /api/admin/subjects` 实时读取上述三张表，页面在「管理统计 → 数据集受试者」。
+
 ## 上线部署（阿里云 ECS · Ubuntu 22.04）
 
 1. 服务器：香港地域 ECS（2 vCPU / 2 GiB）+ 弹性公网 IP（EIP），安全组入方向仅放行 22 / 80 / 443；SSH 使用密钥登录并禁用密码登录
@@ -108,9 +123,10 @@ mysql -u root -p < server/sql/schema.sql
 - 口令：bcrypt（cost 10）加盐哈希，数据库不存明文
 - 查询：全部使用参数化占位符，杜绝 SQL 注入
 - 日志：nginx 访问 / 错误日志、后端访问 / 错误日志与操作日志，logrotate 每日轮转
-- 备份：每日 mysqldump 压缩备份，定期做恢复演练
+- 备份：每日 mysqldump 压缩备份并同步上传阿里云 OSS（香港地域，私有 bucket，开启版本控制、阻止公共访问、仅允许 HTTPS），定期做恢复演练
 
 ## 声明
 
 本工具仅用于帕金森病言语改变的辅助筛查研究，不构成医疗诊断或治疗建议。
-模型基于 PC-GITA 西班牙语语音语料训练与验证，未见真实患者数据进入本仓库。
+模型基于 NeuroVoz、PC-GITA、IPVS、MDVR-KCL 四个公开语音语料训练与验证；仓库不含原始语音数据，
+仅含受试者级评分表 `server/data/subjects.json`（编号、标签、划分、切片数与模型评分），未见真实患者数据进入本仓库。

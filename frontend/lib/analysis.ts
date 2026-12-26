@@ -15,7 +15,7 @@ export const MIN_RMS = 5e-3;
 export const MIN_VOICED_SEGS = 3;
 export const MIN_DURATION_WARN = 10.0;
 
-export const CALIB = { a: 1.8934691688851675, b: 0.46475717279935375, thrProb: 0.25984020335259195 };
+export const CALIB = { a: 2.1430473091212914, b: 0.6389660454557755, thrProb: 0.5620647005179561 };
 
 export const SCORE_KINDS = ['word', 'sentence', 'ddk'] as const;
 export type Kind = 'vowel' | 'word' | 'sentence' | 'ddk';
@@ -269,7 +269,7 @@ function buildAdvice(
   }
 
   limits.push('语音筛查只反映发声运动的部分特征，帕金森病诊断依靠病史、体格检查与影像学检查，本结果不能作为诊断依据。');
-  limits.push('本模型仅在西班牙语语音上训练与验证，其他语言不适用。');
+  limits.push('模型训练语料来自公开的西班牙语（NeuroVoz、PC-GITA）、意大利语（IPVS）与英语（KCL）语音语料；对其他语言或口音未做验证，结果仅供参考。');
   return { summary, suggestions: sugg, limitations: limits };
 }
 
@@ -344,10 +344,10 @@ export async function analyzeSession(
     logit_mean: rounded(z, 4),
     logit_std: rounded(zStd, 4),
     consistency: zStd < 0.5 ? '高' : zStd < 1.5 ? '中' : '低',
-    model: 'wavlm+exp3',
-    per_arch_logit: { wavlm: rounded(z, 4) },
+    model: 'wavlm-large+exp4',
+    per_arch_logit: { wavlm_large: rounded(z, 4) },
     warnings,
     disclaimer:
-      '辅助筛查参考，不构成诊断。模型基于西班牙语母语者数据训练，带口音或非母语发音会使得分系统性偏高，非母语者结果仅供参考。',
+      '辅助筛查参考，不构成诊断。模型基于多语种公开语料（西班牙语、意大利语、英语）训练，不同语言、口音与录音设备会使得分有偏移，结果仅供参考。',
   };
 }

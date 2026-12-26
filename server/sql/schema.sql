@@ -38,6 +38,48 @@ CREATE TABLE IF NOT EXISTS records (
   CONSTRAINT fk_records_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 公开语音语料数据集（带诊断标签的受试者来源）
+CREATE TABLE IF NOT EXISTS datasets (
+  id          SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  code        VARCHAR(32)       NOT NULL COMMENT '数据集代号，如 neurovoz / pcgita / ipvs / kcl',
+  name        VARCHAR(64)       NOT NULL,
+  language    VARCHAR(32)       NOT NULL,
+  description VARCHAR(255)      NULL,
+  created_at  DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_datasets_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 数据集受试者：每人一条记录（诊断标签、所属划分、2 秒切片数、任务列表）
+CREATE TABLE IF NOT EXISTS subjects (
+  id           INT UNSIGNED      NOT NULL AUTO_INCREMENT,
+  dataset_id   SMALLINT UNSIGNED NOT NULL,
+  subject_code VARCHAR(64)       NOT NULL COMMENT '受试者编号',
+  label        TINYINT(1)        NOT NULL COMMENT '1 帕金森病(PD) 0 健康对照(HC)',
+  split        ENUM('train','val','test') NOT NULL COMMENT '受试者级数据划分',
+  n_slices     SMALLINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '2 秒语音切片数',
+  tasks        VARCHAR(255)      NULL COMMENT '该受试者包含的任务代号',
+  created_at   DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_subjects_dataset_code (dataset_id, subject_code),
+  KEY idx_subjects_split (split),
+  KEY idx_subjects_label (label),
+  CONSTRAINT fk_subjects_dataset FOREIGN KEY (dataset_id) REFERENCES datasets (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 受试者级模型评分：切片 logit 池化均值、校准概率与判定是否与标签一致
+CREATE TABLE IF NOT EXISTS subject_scores (
+  subject_id INT UNSIGNED NOT NULL,
+  model_tag  VARCHAR(64)  NOT NULL COMMENT '模型版本标识',
+  z_mean     DECIMAL(8,4) NOT NULL COMMENT '受试者切片 logit 均值',
+  percent    DECIMAL(5,1) NOT NULL COMMENT '校准后风险概率 0-100',
+  predicted  TINYINT(1)   NOT NULL COMMENT '1 较高风险 0 较低风险',
+  correct    TINYINT(1)   NOT NULL COMMENT '判定是否与诊断标签一致',
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (subject_id, model_tag),
+  CONSTRAINT fk_subject_scores_subject FOREIGN KEY (subject_id) REFERENCES subjects (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- 操作日志：注册、登录、保存/删除档案、管理操作等
 CREATE TABLE IF NOT EXISTS op_logs (
   id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

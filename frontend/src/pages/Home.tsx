@@ -24,7 +24,7 @@ export default function Home({ history, onClearHistory }: HomeProps) {
             听见帕金森病的<span className="text-primary">早期信号</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">
-            完成 4 段简单的发声与朗读任务，WavLM 语音大模型会在你的浏览器里分析构音、韵律与嗓音稳定性，
+            完成 4 段简单的发声与朗读任务，WavLM-large 语音大模型会在你的浏览器里分析构音、韵律与嗓音稳定性，
             给出风险分级和一份可解释的语音特征报告。
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -89,7 +89,7 @@ export default function Home({ history, onClearHistory }: HomeProps) {
             <div>
               <h3 className="text-sm font-medium">语音大模型判别</h3>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                WavLM-base-plus 在 PC-GITA 上微调，取最后 4 层融合，对准帕金森病相关的底层语音模式。
+                WavLM-large 在 4 个公开语音语料上微调，取最后 4 层隐状态融合，对准帕金森病相关的底层语音模式。
               </p>
             </div>
           </div>
@@ -107,7 +107,7 @@ export default function Home({ history, onClearHistory }: HomeProps) {
             <div>
               <h3 className="text-sm font-medium">验证过的指标</h3>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                留出测试 16 人 AUC 0.984 / 灵敏度 87.5% / 特异度 100%，5 折交叉验证 0.976±0.026。
+                5 折交叉验证 AUC 0.948±0.023；81 位留出受试者 AUC 0.931 / 灵敏度 67.5% / 特异度 90.2%。
               </p>
             </div>
           </div>

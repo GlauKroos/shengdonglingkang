@@ -2,6 +2,7 @@
 # 声动聆康 MySQL 每日备份
 # 由 /etc/cron.d/shengdonglingkang-backup 每天 03:30 以 root 执行
 # 可选上传阿里云 OSS：在 .env 中设置 OSS_BUCKET，并安装配置好 ossutil
+# （/root/.ossutilconfig 的基础 endpoint 需带 https://，如 https://oss-cn-hongkong-internal.aliyuncs.com）
 set -euo pipefail
 
 BACKUP_DIR=/var/backups/shengdonglingkang

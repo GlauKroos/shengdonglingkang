@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { api, ApiError, type RecordItem, type UserInfo } from '@/lib/api';
 import { formatTime } from '@/lib/store';
 
-const THRESHOLD_PCT = 26.0;
+const THRESHOLD_PCT = 56.21;
 
 const statusText: Record<string, string> = {
   in: '在范围内',

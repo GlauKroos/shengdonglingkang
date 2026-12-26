@@ -14,18 +14,23 @@ fi
 
 echo "[$(date -Is)] 使用备份: $LATEST ($(stat -c%s "$LATEST") bytes)"
 
+counts() {
+  mysql -N -e "SELECT 'users', COUNT(*) FROM $1.users
+               UNION ALL SELECT 'records', COUNT(*) FROM $1.records
+               UNION ALL SELECT 'op_logs', COUNT(*) FROM $1.op_logs
+               UNION ALL SELECT 'datasets', COUNT(*) FROM $1.datasets
+               UNION ALL SELECT 'subjects', COUNT(*) FROM $1.subjects
+               UNION ALL SELECT 'subject_scores', COUNT(*) FROM $1.subject_scores;"
+}
+
 mysql -e "DROP DATABASE IF EXISTS ${DRILL_DB}; CREATE DATABASE ${DRILL_DB} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 gunzip -c "$LATEST" | mysql "${DRILL_DB}"
 
 echo "--- 恢复后各表行数（演练库） ---"
-mysql -N -e "SELECT 'users', COUNT(*) FROM ${DRILL_DB}.users
-             UNION ALL SELECT 'records', COUNT(*) FROM ${DRILL_DB}.records
-             UNION ALL SELECT 'op_logs', COUNT(*) FROM ${DRILL_DB}.op_logs;"
+counts "${DRILL_DB}"
 
 echo "--- 线上库各表行数（对照） ---"
-mysql -N -e "SELECT 'users', COUNT(*) FROM shengdonglingkang.users
-             UNION ALL SELECT 'records', COUNT(*) FROM shengdonglingkang.records
-             UNION ALL SELECT 'op_logs', COUNT(*) FROM shengdonglingkang.op_logs;"
+counts shengdonglingkang
 
 mysql -e "DROP DATABASE ${DRILL_DB};"
 echo "[$(date -Is)] restore drill OK, 演练库已清理"
