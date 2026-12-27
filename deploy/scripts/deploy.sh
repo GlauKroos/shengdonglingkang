@@ -27,10 +27,15 @@ systemctl restart shengdonglingkang-api
 echo "== 重载 nginx =="
 nginx -t && systemctl reload nginx
 
-echo "== 健康检查 =="
+echo "== 健康检查（经回环 https） =="
+health_ok=0
 for _ in $(seq 1 10); do
-  if curl -fsS -m 3 http://127.0.0.1/api/health; then echo; break; fi
+  if curl -fsSk -m 3 https://127.0.0.1/api/health; then echo; health_ok=1; break; fi
   sleep 1
 done
+if [ "$health_ok" != 1 ]; then
+  echo "健康检查失败" >&2
+  exit 1
+fi
 
 echo "部署完成"
