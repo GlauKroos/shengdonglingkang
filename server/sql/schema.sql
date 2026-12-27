@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS datasets (
 CREATE TABLE IF NOT EXISTS subjects (
   id           INT UNSIGNED      NOT NULL AUTO_INCREMENT,
   dataset_id   SMALLINT UNSIGNED NOT NULL,
-  subject_code VARCHAR(64)       NOT NULL COMMENT '受试者编号',
+  subject_code VARCHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '受试者编号（区分大小写：IPVS_VITOL 与 IPVS_VitoL 是不同受试者）',
   label        TINYINT(1)        NOT NULL COMMENT '1 帕金森病(PD) 0 健康对照(HC)',
   split        ENUM('train','val','test') NOT NULL COMMENT '受试者级数据划分',
   n_slices     SMALLINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '2 秒语音切片数',
@@ -66,6 +66,9 @@ CREATE TABLE IF NOT EXISTS subjects (
   KEY idx_subjects_label (label),
   CONSTRAINT fk_subjects_dataset FOREIGN KEY (dataset_id) REFERENCES datasets (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 已建库升级：旧表 subject_code 为 utf8mb4_unicode_ci（不区分大小写），会导致仅大小写不同的编号被唯一键合并
+ALTER TABLE subjects MODIFY subject_code VARCHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '受试者编号（区分大小写：IPVS_VITOL 与 IPVS_VitoL 是不同受试者）';
 
 -- 受试者级模型评分：切片 logit 池化均值、校准概率与判定是否与标签一致
 CREATE TABLE IF NOT EXISTS subject_scores (
